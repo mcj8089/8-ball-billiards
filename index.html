@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>8 Ball Billiards: Pool Duel - Real 8-Ball Physics vs Bots | Pipygames</title>
+
+<!-- Open Graph -->
+<meta property="og:title" content="8 Ball Billiards: Pool Duel - Real 8-Ball Physics vs Bots">
+<meta property="og:description" content="Chalk up! Realistic 8-ball pool with true-to-life physics, aim guides, cue spin and four robot champions. Break, run the table and sink the 8-ball!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pipygames.com/game/8-ball-billiards">
+<meta property="og:image" content="https://pipygames.com/game/8-ball-billiards/assets/images/og-cover.jpg">
+<meta property="og:site_name" content="Pipygames">
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="8 Ball Billiards: Pool Duel - Real 8-Ball Physics vs Bots">
+<meta name="twitter:description" content="Realistic 8-ball pool duels: aim, spin, break and sink the 8-ball against four robot champions.">
+<meta name="twitter:image" content="https://pipygames.com/game/8-ball-billiards/assets/images/og-cover.jpg">
+<link rel="icon" href="assets/images/favicon.png">
+
+<!-- 配置（全局脚本，集中可改） -->
+<script src="config/game.config.js"></script>
+<script src="config/levels.js"></script>
+<script src="config/locales.js"></script>
+<script src="config/domains.config.js"></script>
+<script src="config/ads.config.js"></script>
+
+<!-- 样式 -->
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- 舞台：画布 + HUD + 全部界面（等比缩放居中） -->
+<div id="stage">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ============ 游戏内 HUD ============ -->
+  <div id="hud" class="hidden">
+    <button id="btn-pause" class="round-btn pause-btn" title="Pause"><i class="pause-ico"></i></button>
+
+    <div class="hud-bar">
+      <!-- 玩家 1 卡 -->
+      <div class="pcard" id="pcard-0">
+        <span class="pavatar" id="pavatar-0"></span>
+        <span class="pinfo">
+          <b class="pname" id="pname-0">You</b>
+          <em class="pgroup" id="pgroup-0">Open table</em>
+        </span>
+        <span class="pballs" id="pballs-0"></span>
+      </div>
+
+      <!-- 计时 -->
+      <div class="timer-pill" id="hud-timer">30</div>
+
+      <!-- 玩家 2 卡 -->
+      <div class="pcard right" id="pcard-1">
+        <span class="pballs" id="pballs-1"></span>
+        <span class="pinfo">
+          <b class="pname" id="pname-1">BOT</b>
+          <em class="pgroup" id="pgroup-1">Open table</em>
+        </span>
+        <span class="pavatar" id="pavatar-1"></span>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="btn-help" class="round-btn help-btn hidden" title="How to play">?</button>
+      <button id="btn-share-hud" class="round-btn share-round" title="Share"><i class="hud-share-glyph">⤴</i></button>
+    </div>
+
+    <!-- 力度滑条（右侧） -->
+    <div id="power-zone" title="Power">
+      <div class="power-track"><div id="power-fill" class="power-fill"></div></div>
+      <span class="power-label">POWER</span>
+    </div>
+
+    <!-- 杆法旋钮（右下） -->
+    <div id="spin-zone" title="Spin">
+      <div id="spin-knob" class="spin-ball">
+        <span id="spin-dot" class="spin-dot"></span>
+      </div>
+      <span class="spin-label">SPIN</span>
+    </div>
+
+    <!-- 回合横幅 -->
+    <div id="turn-banner" class="turn-banner hidden"></div>
+
+    <!-- 新手引导 DOM 层 -->
+    <div id="tut-bubble" class="hidden">Move to aim • Pull back for power</div>
+    <button id="tut-skip" class="tut-skip hidden" data-i18n="guideSkip">Skip</button>
+  </div>
+
+  <!-- ============ 开屏 ============ -->
+  <div id="splash" class="screen">
+    <div class="splash-inner">
+      <div class="splash-brand">pipygames<span>.com</span></div>
+      <canvas id="splash-canvas" width="560" height="320"></canvas>
+      <div class="splash-tagline" data-i18n="splash_tagline">Pipygames presents</div>
+      <div class="splash-hint" data-i18n="splash_hint">Chalking up the cue...</div>
+    </div>
+  </div>
+
+  <!-- ============ 主菜单 ============ -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-inner">
+      <div class="menu-logo">
+        <span class="logo-emblem" id="logo-emblem"></span>
+        <span class="logo-text">
+          <span class="logo-main">8 BALL <b>BILLIARDS</b></span>
+          <span class="logo-sub">POOL DUEL</span>
+        </span>
+      </div>
+      <div class="menu-stats">
+        <span class="coins-pill big"><i class="coin-ico"></i><b id="menu-coins">0</b></span>
+        <span class="menu-record" id="menu-record">Wins 0 · Losses 0</span>
+      </div>
+      <div class="menu-career" id="menu-career">Next opponent</div>
+      <button id="btn-play" class="btn btn-primary btn-xl" data-i18n="play">PLAY</button>
+      <button id="btn-2p" class="btn btn-secondary btn-lg" data-i18n="twoPlayer">2 PLAYERS</button>
+      <div class="menu-row">
+        <button id="btn-howto" class="btn btn-ghost" data-i18n="howto">HOW TO PLAY</button>
+        <button id="btn-share" class="btn btn-share" data-i18n="share">SHARE</button>
+      </div>
+      <div class="menu-row2">
+        <button id="btn-sound" class="btn btn-ghost btn-sm">Sound: ON</button>
+        <button id="menu-reset" class="btn btn-ghost btn-sm" data-i18n="resetSave">Reset progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 对手选择 ============ -->
+  <div id="opponent" class="modal hidden">
+    <div class="modal-panel pool-panel wide">
+      <h2 class="panel-title" data-i18n="career">CAREER</h2>
+      <div id="opp-grid" class="opp-grid"></div>
+      <button id="opp-back" class="btn btn-ghost btn-sm" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ============ 暂停 ============ -->
+  <div id="pause" class="modal hidden">
+    <div class="modal-panel pool-panel small">
+      <h2 class="panel-title" data-i18n="paused">PAUSED</h2>
+      <button id="btn-resume" class="btn btn-primary btn-lg" data-i18n="resumeGame">RESUME</button>
+      <button id="btn-restart" class="btn btn-secondary btn-lg" data-i18n="restart">RESTART MATCH</button>
+      <button id="pause-sound" class="btn btn-secondary btn-lg">Sound: ON</button>
+      <button id="btn-quit" class="btn btn-ghost btn-lg" data-i18n="quitToMenu">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- ============ 结算 ============ -->
+  <div id="result" class="modal hidden">
+    <div class="modal-panel pool-panel">
+      <div class="result-emblem" id="result-emblem">8</div>
+      <h2 class="panel-title win" id="result-title">VICTORY</h2>
+      <div id="result-sub" class="result-sub"></div>
+      <div class="reward-line"><i class="coin-ico big"></i><b id="result-reward">+100 coins</b></div>
+      <button id="btn-result-double" class="btn btn-ad btn-lg hidden" data-i18n="doubleReward">DOUBLE IT ▶ AD</button>
+      <button id="btn-result-next" class="btn btn-primary btn-lg" data-i18n="nextMatch">NEXT OPPONENT</button>
+      <button id="btn-result-rematch" class="btn btn-secondary btn-lg" data-i18n="rematch">REMATCH</button>
+      <div class="btn-row">
+        <button id="btn-result-menu" class="btn btn-ghost" data-i18n="quitToMenu">MAIN MENU</button>
+        <button id="btn-result-share" class="btn btn-share" data-i18n="share">SHARE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 玩法说明 ============ -->
+  <div id="howto" class="modal hidden">
+    <div class="modal-panel pool-panel small">
+      <h2 class="panel-title" data-i18n="howto">HOW TO PLAY</h2>
+      <div class="howto-body">
+        <div class="howto-row"><span class="howto-ico cue"></span><span data-i18n="howto1"></span></div>
+        <div class="howto-row"><span class="howto-ico balls"></span><span data-i18n="howto2"></span></div>
+        <div class="howto-row"><span class="howto-ico foul"></span><span data-i18n="howto3"></span></div>
+        <div class="howto-row"><span class="howto-ico spin"></span><span data-i18n="howto4"></span></div>
+        <div class="howto-row"><span class="howto-ico eight"></span><span data-i18n="howto5"></span></div>
+      </div>
+      <button id="howto-close" class="btn btn-primary btn-lg" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ============ 分享 ============ -->
+  <div id="share" class="modal hidden">
+    <div class="modal-panel pool-panel small">
+      <h2 class="panel-title" data-i18n="shareTitle">SHARE &amp; CHALLENGE</h2>
+      <div id="share-step1" class="share-step">
+        <label class="share-label" for="share-nick" data-i18n="shareNickname">Your nickname</label>
+        <input id="share-nick" class="share-input" maxlength="16" data-i18n-ph="shareNickname" placeholder="Your nickname">
+        <button id="share-go" class="btn btn-primary btn-lg" data-i18n="shareGo">SHARE</button>
+      </div>
+      <div id="share-step2" class="share-step hidden">
+        <div id="share-platforms" class="share-grid"></div>
+        <button id="share-copy" class="btn btn-secondary btn-sm">🔗 pipygames.com</button>
+        <div id="share-tip" class="share-tip"></div>
+      </div>
+      <button id="share-back" class="btn btn-ghost btn-sm" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 域名锁遮罩由 domain-guard 动态注入 -->
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
